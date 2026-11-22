@@ -10,6 +10,7 @@ import org.springframework.web.server.ResponseStatusException;
 import com.example.obd2linkbackend.auth.CustomUserDetails;
 import com.example.obd2linkbackend.passkey.mapper.PassKeysMapper;
 import com.example.obd2linkbackend.passkey.service.PasskeyService;
+import com.example.obd2linkbackend.user.mapper.UserMapper;
 
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
@@ -19,11 +20,15 @@ import lombok.RequiredArgsConstructor;
 public class PasskeyServiceImpl implements PasskeyService {
 
     private final PassKeysMapper passKeysMapper;
+    private final UserMapper userMapper;
 
     @Transactional 
     @Override 
     public void deletePasskey(CustomUserDetails user, String credentialId, String reauthToken){
         byte[] credentialIdByte = Base64.getUrlDecoder().decode(credentialId);
+        
+        // パスキー削除処理を１件ずつ行うために、対象ユーザーを１件にロック
+        userMapper.lockUserById(user.getUserId());
         boolean isPassKeyExists = passKeysMapper.existsPassKey(user.getUserId(), credentialIdByte);
         
         // パスキー登録件数を確認

@@ -1,8 +1,11 @@
 package com.example.obd2linkbackend.passkey.service.impl;
 
 import java.nio.charset.StandardCharsets;
+import java.util.Base64;
 
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
 
 import com.example.obd2linkbackend.auth.CustomUserDetails;
 import com.example.obd2linkbackend.passkey.mapper.PassKeysMapper;
@@ -20,8 +23,20 @@ public class PasskeyServiceImpl implements PasskeyService {
     @Transactional 
     @Override 
     public void deletePasskey(CustomUserDetails user, String credentialId, String reauthToken){
-        byte[] credentialIdByte = credentialId.getBytes(StandardCharsets.UTF_8);
-        passKeysMapper.existsPassKey(user.getUserId(), credentialIdByte);
+        byte[] credentialIdByte = Base64.getUrlDecoder().decode(credentialId);
+        boolean isPassKeyExists = passKeysMapper.existsPassKey(user.getUserId(), credentialIdByte);
+        
+        // パスキー登録件数を確認
+        if(isPassKeyExists){
+            // 1件のみのパスキーがあれば（つまり最後のパスキー登録）削除拒否をエラーを返す
+            long passkeyCount = passKeysMapper.countPassKeysByUserId(user.getUserId());
+            if(passkeyCount == 1){
+                throw new ResponseStatusException(HttpStatus.CONFLICT);
+            }
+        }else{
+            // 一致するパスキーがなければnotfoundを返す
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        }
     }
     
 }

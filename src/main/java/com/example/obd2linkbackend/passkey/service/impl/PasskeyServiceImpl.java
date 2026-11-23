@@ -9,7 +9,9 @@ import org.springframework.web.server.ResponseStatusException;
 
 import com.example.obd2linkbackend.auth.CustomUserDetails;
 import com.example.obd2linkbackend.passkey.mapper.PassKeysMapper;
+import com.example.obd2linkbackend.passkey.model.enums.ReauthPurpose;
 import com.example.obd2linkbackend.passkey.service.PasskeyService;
+import com.example.obd2linkbackend.user.mapper.ReauthTokenMapper;
 import com.example.obd2linkbackend.user.mapper.UserMapper;
 
 import jakarta.transaction.Transactional;
@@ -21,6 +23,7 @@ public class PasskeyServiceImpl implements PasskeyService {
 
     private final PassKeysMapper passKeysMapper;
     private final UserMapper userMapper;
+    private final ReauthTokenMapper reauthTokenMapper;
 
     @Transactional 
     @Override 
@@ -42,6 +45,9 @@ public class PasskeyServiceImpl implements PasskeyService {
             // 一致するパスキーがなければnotfoundを返す
             throw new ResponseStatusException(HttpStatus.NOT_FOUND);
         }
+
+        // パスキーのトークンを確認して存在していれば削除
+        reauthTokenMapper.consumeReauthToken(credentialId, user.getUserId(), user.getSessionId(), ReauthPurpose.PASSKEY_DELETE, reauthToken);
     }
     
 }

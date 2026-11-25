@@ -5,6 +5,7 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.Base64;
 import java.util.HexFormat;
+import java.util.List;
 
 import javax.naming.directory.NoSuchAttributeException;
 
@@ -14,6 +15,8 @@ import org.springframework.web.server.ResponseStatusException;
 
 import com.example.obd2linkbackend.auth.CustomUserDetails;
 import com.example.obd2linkbackend.passkey.mapper.PassKeysMapper;
+import com.example.obd2linkbackend.passkey.model.dto.response.PasskeyListItemResDto;
+import com.example.obd2linkbackend.passkey.model.entity.PassKeyEntity;
 import com.example.obd2linkbackend.passkey.model.enums.ReauthPurpose;
 import com.example.obd2linkbackend.passkey.service.PasskeyService;
 import com.example.obd2linkbackend.user.mapper.ReauthTokenMapper;
@@ -74,7 +77,21 @@ public class PasskeyServiceImpl implements PasskeyService {
         }catch(NoSuchAlgorithmException ex){
             throw new IllegalStateException("ハッシュアルゴリズムが見つかりません");
         }
-    
+    }
+
+    /**
+     * ユーザーが保持しているパスキー一覧の取得
+     */
+    public List<PasskeyListItemResDto> selectPassKeyByUserId(CustomUserDetails user){
+        Base64.Encoder encoder = Base64.getUrlEncoder().withoutPadding();
+
+        return passKeysMapper.selectPassKeyByUserId(user.getUserId()).stream()
+            .map(passkey -> new PasskeyListItemResDto(
+                encoder.encodeToString(passkey.getCredentialId()),
+                passkey.getName(),
+                passkey.getCreatedAt()
+            ))
+            .toList();
     }
     
 }

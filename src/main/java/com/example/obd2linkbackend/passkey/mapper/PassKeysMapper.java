@@ -1,5 +1,7 @@
 package com.example.obd2linkbackend.passkey.mapper;
 
+import java.util.List;
+
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
@@ -19,4 +21,6 @@ public interface PassKeysMapper {
     long countPassKeysByUserId(@Param("userId") Integer userId);
 
     int deletePassKey(@Param("userId") Integer userId, @Param("credentialId") byte[] credentialId);
+
+    List<PassKeyEntity> selectPassKeyByUserId(@Param("userId") Integer userId);
 }

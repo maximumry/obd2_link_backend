@@ -62,4 +62,13 @@
         WHERE user_id = #{userId}
           AND credential_id = #{credentialId}
     </delete>
+
+    <select id="selectPassKeyByUserId" resultType="com.example.obd2linkbackend.passkey.model.entity.PassKeyEntity">
+        SELECT
+            credential_id as credentialId
+            , name
+            , created_at as createdAt
+        FROM passkeys
+        WHERE user_id = #{userId}
+    </select>
 </mapper>

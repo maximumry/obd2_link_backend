@@ -21,7 +21,6 @@ import com.example.obd2linkbackend.passkey.model.entity.AuthChallengeEntity;
 import com.example.obd2linkbackend.passkey.model.entity.PassKeyEntity;
 import com.example.obd2linkbackend.passkey.model.entity.ReauthChallengeEntity;
 import com.example.obd2linkbackend.passkey.model.enums.ChallengePurpose;
-import com.example.obd2linkbackend.passkey.model.enums.ReauthPurpose;
 import com.example.obd2linkbackend.passkey.service.WebAuthnService;
 import com.example.obd2linkbackend.user.mapper.SessionMapper;
 import com.example.obd2linkbackend.user.mapper.ReauthTokenMapper;

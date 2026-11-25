@@ -39,4 +39,11 @@
         WHERE token_hash = #{tokenHash}
     </delete>
 
+    <!-- ユーザーごとの全セッション削除-->
+    <delete id="deleteByUserId">
+        DELETE
+        FROM sessions
+        WHERE user_id = #{userId}
+    </delete>
+
 </mapper>

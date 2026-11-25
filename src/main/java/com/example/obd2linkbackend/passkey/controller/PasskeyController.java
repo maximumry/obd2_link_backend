@@ -10,17 +10,24 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.example.obd2linkbackend.auth.CustomUserDetails;
+import com.example.obd2linkbackend.passkey.service.PasskeyService;
+
+import lombok.RequiredArgsConstructor;
 
 @RestController
 @RequestMapping("/me/passkeys")
+@RequiredArgsConstructor 
 public class PasskeyController {
+
+    private final PasskeyService passkeyService;
 
     @DeleteMapping("/{credentialId}")
     public ResponseEntity<Void> deletePasskey(
             @AuthenticationPrincipal CustomUserDetails user,
             @PathVariable("credentialId") String credentialId,
             @RequestHeader("X-Reauth-Token") String reauthToken) {
+        passkeyService.deletePasskey(user, credentialId, reauthToken);
         // 再認証トークンの消費とパスキー削除をサービスに接続するまで未実装を返す
-        return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED).build();
+        return ResponseEntity.status(HttpStatus.NO_CONTENT).build();
     }
 }

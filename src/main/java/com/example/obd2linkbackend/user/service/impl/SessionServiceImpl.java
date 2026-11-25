@@ -1,5 +1,6 @@
 package com.example.obd2linkbackend.user.service.impl;
 
+import org.springframework.security.core.session.SessionRegistry;
 import org.springframework.stereotype.Service;
 
 import com.example.obd2linkbackend.user.mapper.SessionMapper;
@@ -56,6 +57,14 @@ public class SessionServiceImpl implements SessionService {
         }catch(NoSuchAlgorithmException ex){
             throw new IllegalStateException("ハッシュアルゴリズムが見つかりませんでした");
         }
+    }
+
+    /**
+     * パスキー削除後にユーザーごとの全セッションを削除する
+     */
+    @Override 
+    public void invalidateAllSessions(Integer userId){
+        sessionMapper.deleteByUserId(userId);
     }
     
 }

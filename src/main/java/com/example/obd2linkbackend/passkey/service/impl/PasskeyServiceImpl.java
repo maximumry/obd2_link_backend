@@ -1,7 +1,12 @@
 package com.example.obd2linkbackend.passkey.service.impl;
 
 import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.util.Base64;
+import java.util.HexFormat;
+
+import javax.naming.directory.NoSuchAttributeException;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -13,6 +18,7 @@ import com.example.obd2linkbackend.passkey.model.enums.ReauthPurpose;
 import com.example.obd2linkbackend.passkey.service.PasskeyService;
 import com.example.obd2linkbackend.user.mapper.ReauthTokenMapper;
 import com.example.obd2linkbackend.user.mapper.UserMapper;
+import com.example.obd2linkbackend.user.service.SessionService;
 
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
@@ -24,6 +30,7 @@ public class PasskeyServiceImpl implements PasskeyService {
     private final PassKeysMapper passKeysMapper;
     private final UserMapper userMapper;
     private final ReauthTokenMapper reauthTokenMapper;
+    private final SessionService sessionService;
 
     @Transactional 
     @Override 
@@ -47,7 +54,27 @@ public class PasskeyServiceImpl implements PasskeyService {
         }
 
         // パスキーのトークンを確認して存在していれば削除
-        reauthTokenMapper.consumeReauthToken(credentialId, user.getUserId(), user.getSessionId(), ReauthPurpose.PASSKEY_DELETE, reauthToken);
+        try{
+            MessageDigest md = MessageDigest.getInstance("SHA-256");
+            byte[] bytes = md.digest(reauthToken.getBytes(StandardCharsets.UTF_8));
+            String hexFormat = HexFormat.of().formatHex(bytes);
+            int tokenCount = reauthTokenMapper.consumeReauthToken(hexFormat, user.getUserId(), user.getSessionId(), ReauthPurpose.PASSKEY_DELETE, credentialId);
+            if(tokenCount != 1){
+                // トークンが存在しなかった場合 409コードをレスポンス
+                throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+            }
+            int deletePasskeyCount = passKeysMapper.deletePassKey(user.getUserId(), credentialIdByte);
+            if(deletePasskeyCount != 1){
+                //パスキー削除にDB側で失敗した場合に404をレスポンス
+                throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+            }
+
+            // パスキーを削除したので、ユーザーIDからユーザーの全セッションを無効にする処理へ移行
+            sessionService.invalidateAllSessions(user.getUserId());
+        }catch(NoSuchAlgorithmException ex){
+            throw new IllegalStateException("ハッシュアルゴリズムが見つかりません");
+        }
+    
     }
     
 }

@@ -13,4 +13,6 @@ public interface SessionMapper {
     SessionEntity findValidSession(@Param("tokenHash") String tokenHash);
 
     void deleteSession(@Param("tokenHash") String tokenHash);
+
+    void deleteByUserId(@Param("userId") Integer userId);
 }

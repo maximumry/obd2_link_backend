@@ -12,4 +12,6 @@ public interface SessionService {
     SessionEntity findValidSession(String token);
 
     void deleteSession(String token);
+
+    void invalidateAllSessions(Integer userId);
 }

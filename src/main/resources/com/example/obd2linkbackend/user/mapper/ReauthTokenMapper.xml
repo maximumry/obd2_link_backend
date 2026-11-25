@@ -31,7 +31,7 @@
             AND user_id = #{userId}
             AND session_id = #{sessionId}
             AND purpose = #{purpose}
-            AND target_id = #{targetId}
+            AND target_id IS NOT DISTINCT FROM #{targetId,jdbcType=VARCHAR}
             AND expires_at > clock_timestamp()
     </delete>
 

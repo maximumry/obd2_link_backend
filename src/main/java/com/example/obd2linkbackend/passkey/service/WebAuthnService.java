@@ -16,6 +16,8 @@ public interface WebAuthnService {
     @Transactional 
     PublicKeyCredentialCreationOptions generateRegistrationChallenge(UserReqDto dto);
 
+    PublicKeyCredentialCreationOptions generatePasskeyAdditionChallenge(CustomUserDetails user, String reauthToken);
+
     @Transactional 
     void verifyChallenge(String registrationResponseJSON);
 

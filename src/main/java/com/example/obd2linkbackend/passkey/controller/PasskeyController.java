@@ -8,6 +8,7 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -15,6 +16,8 @@ import org.springframework.web.bind.annotation.RestController;
 import com.example.obd2linkbackend.auth.CustomUserDetails;
 import com.example.obd2linkbackend.passkey.model.dto.response.PasskeyListItemResDto;
 import com.example.obd2linkbackend.passkey.service.PasskeyService;
+import com.example.obd2linkbackend.passkey.service.WebAuthnService;
+import com.webauthn4j.data.PublicKeyCredentialCreationOptions;
 
 import lombok.RequiredArgsConstructor;
 
@@ -24,6 +27,15 @@ import lombok.RequiredArgsConstructor;
 public class PasskeyController {
 
     private final PasskeyService passkeyService;
+    private final WebAuthnService webAuthnService;
+
+    @PostMapping("/options")
+    public PublicKeyCredentialCreationOptions generatePasskeyAdditionOptions(
+        @AuthenticationPrincipal CustomUserDetails user,
+        @RequestHeader("X-Reauth-Token") String reauthToken
+    ) {
+        return webAuthnService.generatePasskeyAdditionChallenge(user, reauthToken);
+    }
 
     @DeleteMapping("/{credentialId}")
     public ResponseEntity<Void> deletePasskey(

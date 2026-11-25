@@ -1,6 +1,7 @@
 package com.example.obd2linkbackend.passkey.service.impl;
 
 import java.io.IOException;
+import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -10,8 +11,12 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Base64;
 import java.util.HexFormat;
+import java.util.Map;
+
+import org.springframework.http.HttpStatus;
 
 import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
 
 import com.example.obd2linkbackend.auth.CustomUserDetails;
 import com.example.obd2linkbackend.passkey.exception.ChallengeVerificationException;
@@ -21,6 +26,7 @@ import com.example.obd2linkbackend.passkey.model.entity.AuthChallengeEntity;
 import com.example.obd2linkbackend.passkey.model.entity.PassKeyEntity;
 import com.example.obd2linkbackend.passkey.model.entity.ReauthChallengeEntity;
 import com.example.obd2linkbackend.passkey.model.enums.ChallengePurpose;
+import com.example.obd2linkbackend.passkey.model.enums.ReauthPurpose;
 import com.example.obd2linkbackend.passkey.service.WebAuthnService;
 import com.example.obd2linkbackend.user.mapper.SessionMapper;
 import com.example.obd2linkbackend.user.mapper.ReauthTokenMapper;
@@ -81,6 +87,8 @@ public class WebAuthnServiceImpl implements WebAuthnService{
     private final ReauthTokenMapper reauthTokenMapper;
     private final UserService userService;
 
+    private static final PublicKeyCredentialRpEntity RP = new PublicKeyCredentialRpEntity("localhost", "OBD2 Link");
+
     // クライアントが使用する公開鍵の種類の指定と、アルゴリズムを指定
     private static final List<PublicKeyCredentialParameters> PUB_KEY_CRED_PATAMS =
         List.of(new PublicKeyCredentialParameters(
@@ -106,9 +114,6 @@ public class WebAuthnServiceImpl implements WebAuthnService{
         new SecureRandom().nextBytes(userIdBytes);
         PublicKeyCredentialUserEntity user = new PublicKeyCredentialUserEntity(userIdBytes, userReqDto.getEmail(), userReqDto.getDisplayName());
 
-        // ユーザーにパスキー登録してもらう時のサーバー側情報を定義
-        PublicKeyCredentialRpEntity rp = new PublicKeyCredentialRpEntity("localhost", "OBD2 Link");
-
         // チャレンジをDBへ保存
         // 引数の「registrationData」はDBへJSONで保存したいための処理
         try{
@@ -120,7 +125,40 @@ public class WebAuthnServiceImpl implements WebAuthnService{
         }
 
         // サーバー側、公開鍵、ユーザー、チャレンジの4つの情報をまとめたオブジェクトをコントローラーへレスポンス
-        return new PublicKeyCredentialCreationOptions(rp, user, challenge, PUB_KEY_CRED_PATAMS);
+        return new PublicKeyCredentialCreationOptions(RP, user, challenge, PUB_KEY_CRED_PATAMS);
+    }
+
+    @Override
+    @Transactional
+    public PublicKeyCredentialCreationOptions generatePasskeyAdditionChallenge(
+        CustomUserDetails user, String reauthToken
+    ) {
+        int consumed = reauthTokenMapper.consumeReauthToken(
+            hashReauthToken(reauthToken), user.getUserId(), user.getSessionId(), ReauthPurpose.PASSKEY_ADD, null
+        );
+        if (consumed != 1) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+        }
+
+        //ユーザーに実施してもらうチャレンジを生成
+        Challenge challenge = new DefaultChallenge();
+        byte[] userHandle = ByteBuffer.allocate(Integer.BYTES).putInt(user.getUserId()).array();
+        String registrationContext;
+        try {
+            registrationContext = objectMapper.writeValueAsString(
+                Map.of("userId", user.getUserId(), "sessionId", user.getSessionId())
+            );
+        } catch (JsonProcessingException ex) {
+            throw new IllegalStateException("追加登録チャレンジのユーザー情報を保存できません", ex);
+        }
+
+        //作成したチャレンジをDBへ保存
+        authChallengeMapper.insertChallenge(AuthChallengeEntity.create(
+            userHandle, challenge.getValue(), ChallengePurpose.PASSKEY_ADD, registrationContext,
+            Instant.now().plus(Duration.ofMinutes(5))
+        ));
+        var credentialUser = new PublicKeyCredentialUserEntity(userHandle, user.getUsername(), user.getName());
+        return new PublicKeyCredentialCreationOptions(RP, credentialUser, challenge, PUB_KEY_CRED_PATAMS);
     }
 
     /**
@@ -458,13 +496,7 @@ public class WebAuthnServiceImpl implements WebAuthnService{
         // 再認証トークンを発行し、DBにはハッシュのみ保存する
         String token = sessionService.generateToken();
         Instant expiresAt = Instant.now().plus(Duration.ofMinutes(5));
-        String tokenHash;
-        try{
-            MessageDigest md = MessageDigest.getInstance("SHA-256");
-            tokenHash = HexFormat.of().formatHex(md.digest(token.getBytes(StandardCharsets.UTF_8)));
-        }catch(NoSuchAlgorithmException ex){
-            throw new IllegalStateException("ハッシュアルゴリズムが見つかりません", ex);
-        }
+        String tokenHash = hashReauthToken(token);
 
         ReauthTokenEntity tokenEntity = ReauthTokenEntity.create(
             user.getUserId(),
@@ -484,5 +516,15 @@ public class WebAuthnServiceImpl implements WebAuthnService{
         dto.setToken(token);
         dto.setExpiresAt(expiresAt);
         return dto;
+    }
+
+    private String hashReauthToken(String token) {
+        try {
+            // トークンはbyte配列だと文字が崩れるためハッシュ化
+            MessageDigest digest = MessageDigest.getInstance("SHA-256");
+            return HexFormat.of().formatHex(digest.digest(token.getBytes(StandardCharsets.UTF_8)));
+        } catch (NoSuchAlgorithmException ex) {
+            throw new IllegalStateException("ハッシュアルゴリズムが見つかりません", ex);
+        }
     }
 }

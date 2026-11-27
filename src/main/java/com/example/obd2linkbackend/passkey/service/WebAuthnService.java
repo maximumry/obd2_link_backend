@@ -18,6 +18,8 @@ public interface WebAuthnService {
 
     PublicKeyCredentialCreationOptions generatePasskeyAdditionChallenge(CustomUserDetails user, String reauthToken);
 
+    void verifyPasskeyAddition(CustomUserDetails user, String registrationResponseJSON);
+
     @Transactional 
     void verifyChallenge(String registrationResponseJSON);
 

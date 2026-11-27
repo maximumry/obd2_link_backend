@@ -9,6 +9,7 @@ import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -35,6 +36,15 @@ public class PasskeyController {
         @RequestHeader("X-Reauth-Token") String reauthToken
     ) {
         return webAuthnService.generatePasskeyAdditionChallenge(user, reauthToken);
+    }
+
+    @PostMapping("/verify")
+    public ResponseEntity<Void> verifyPasskeyAddition(
+        @AuthenticationPrincipal CustomUserDetails user,
+        @RequestBody String registrationResponseJSON
+    ) {
+        webAuthnService.verifyPasskeyAddition(user, registrationResponseJSON);
+        return ResponseEntity.noContent().build();
     }
 
     @DeleteMapping("/{credentialId}")

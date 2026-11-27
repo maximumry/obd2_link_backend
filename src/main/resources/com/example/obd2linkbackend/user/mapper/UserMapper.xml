@@ -11,6 +11,7 @@
             id
             , email
             , display_name AS displayName
+            , user_handle AS userHandle
             , created_at AS createdAt
         FROM users
         WHERE id = #{id}
@@ -29,10 +30,12 @@
             users (
                 email
                 , display_name
+                , user_handle
             )
             VALUES (
                 #{email}
                 , #{displayName}
+                , COALESCE(#{userHandle,jdbcType=BINARY}, uuid_send(gen_random_uuid()))
             )
     </insert>
 

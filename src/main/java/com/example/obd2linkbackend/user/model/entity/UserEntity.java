@@ -13,6 +13,9 @@ public class UserEntity {
      */
     private Integer id;
 
+    /** WebAuthnの初回登録と追加登録で共有するユーザー識別子 */
+    private byte[] userHandle;
+
     /**
      * メールアドレス
      */

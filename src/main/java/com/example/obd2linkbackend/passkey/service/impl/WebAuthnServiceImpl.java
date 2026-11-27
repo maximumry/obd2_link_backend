@@ -1,7 +1,6 @@
 package com.example.obd2linkbackend.passkey.service.impl;
 
 import java.io.IOException;
-import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -9,10 +8,11 @@ import java.security.SecureRandom;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.Base64;
 import java.util.HexFormat;
-import java.util.Map;
 
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.HttpStatus;
 
 import org.springframework.stereotype.Service;
@@ -40,7 +40,6 @@ import com.example.obd2linkbackend.user.model.entity.SessionEntity;
 import com.example.obd2linkbackend.user.model.entity.ReauthTokenEntity;
 import com.example.obd2linkbackend.user.model.entity.UserEntity;
 import com.example.obd2linkbackend.user.service.SessionService;
-import com.example.obd2linkbackend.user.service.UserService;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -67,6 +66,7 @@ import com.webauthn4j.data.attestation.authenticator.COSEKey;
 import com.webauthn4j.data.attestation.statement.COSEAlgorithmIdentifier;
 import com.webauthn4j.data.attestation.statement.NoneAttestationStatement;
 import com.webauthn4j.WebAuthnManager;
+import com.webauthn4j.converter.exception.DataConversionException;
 import com.webauthn4j.converter.util.ObjectConverter;
 import com.webauthn4j.credential.CredentialRecord;
 import com.webauthn4j.credential.CredentialRecordImpl;
@@ -85,7 +85,6 @@ public class WebAuthnServiceImpl implements WebAuthnService{
     private final SessionService sessionService;
     private final SessionMapper sessionMapper;
     private final ReauthTokenMapper reauthTokenMapper;
-    private final UserService userService;
 
     private static final PublicKeyCredentialRpEntity RP = new PublicKeyCredentialRpEntity("localhost", "OBD2 Link");
 
@@ -142,7 +141,7 @@ public class WebAuthnServiceImpl implements WebAuthnService{
 
         //ユーザーに実施してもらうチャレンジを生成
         Challenge challenge = new DefaultChallenge();
-        byte[] userHandle = ByteBuffer.allocate(Integer.BYTES).putInt(user.getUserId()).array();
+        byte[] userHandle = userMapper.getUser(user.getUserId()).getUserHandle();
         String registrationContext;
         try {
             registrationContext = objectMapper.writeValueAsString(
@@ -161,93 +160,137 @@ public class WebAuthnServiceImpl implements WebAuthnService{
         return new PublicKeyCredentialCreationOptions(RP, credentialUser, challenge, PUB_KEY_CRED_PATAMS);
     }
 
-    /**
-     * ユーザー端末から受け取ったパスキー登録情報とDBのチャレンジを検証する
-     * 検証に成功した場合、ユーザー情報と公開鍵（パスキー）をDBへ本登録する
-    **/
+    @Override
     @Transactional
-    public void verifyChallenge(String registrationResponseJSON){
+    public void verifyPasskeyAddition(CustomUserDetails user, String registrationResponseJSON){
         // clientDataJSONからチャレンジを取り出す
         byte[] challengeBytes;
         try{
-            JsonNode registrationResponse = objectMapper.readTree(registrationResponseJSON);
+            JsonNode registrationNode = objectMapper.readTree(registrationResponseJSON);
             byte[] clientDataJson = Base64.getUrlDecoder().decode(
-                registrationResponse.get("response").get("clientDataJSON").asText());
+                registrationNode.path("response").path("clientDataJSON").asText()
+            );
             JsonNode clientData = objectMapper.readTree(clientDataJson);
-            challengeBytes = Base64.getUrlDecoder().decode(clientData.get("challenge").asText());
-        }catch(IOException ex){
-            throw new IllegalArgumentException("clientDataJSONの形式が正しくありません", ex);
+            String encodedChallenge = clientData.path("challenge").asText();
+            if(encodedChallenge.isEmpty()){
+                throw new IllegalArgumentException("challenge がありません");
+            }
+            challengeBytes = Base64.getUrlDecoder().decode(encodedChallenge);
+        }catch(IOException | IllegalArgumentException ex){
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "clientDataJSONの形式が正しくありません", ex);
         }
-        
-        // DBから未期限切れのチャレンジを取得
-        AuthChallengeEntity challenge = authChallengeMapper.selectChallenge(challengeBytes, ChallengePurpose.REGISTRATION);
+
+        // 追加登録用に発行した有効なチャレンジを取得
+        AuthChallengeEntity challenge = authChallengeMapper.selectChallenge(challengeBytes, ChallengePurpose.PASSKEY_ADD);
         if(challenge == null){
             throw new ChallengeVerificationException("チャレンジが見つからないか、期限切れです");
         }
-        
-        // サーバーで生成したチャレンジと、クライアント側のチャレンジを検証
+
+        // 発行時に保存したユーザーとセッションが、現在のログイン情報と一致するか確認
+        JsonNode context;
+        try{
+            context = objectMapper.readTree(challenge.getPendingUserData());
+        }catch(JsonProcessingException ex){
+            throw new IllegalStateException("追加登録チャレンジの情報を読み取れません", ex);
+        }
+        if(context == null || !user.getUserId().toString().equals(context.path("userId").asText())
+                || !user.getSessionId().toString().equals(context.path("sessionId").asText())){
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+        }
+
+        RegistrationData registrationData = verifyRegistrationResponse(registrationResponseJSON, challenge);
+        consumeRegistrationChallenge(challenge);
+        try {
+            savePasskey(registrationData, user.getUserId());
+        } catch (DuplicateKeyException ex) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "パスキーは既に登録されています", ex);
+        }
+    }
+
+    /**
+     * 初回登録の応答を検証し、新しいユーザーとパスキーを登録する。
+     */
+    @Override
+    @Transactional
+    public void verifyChallenge(String registrationResponseJSON) {
+        AuthChallengeEntity challenge = findRegistrationChallenge(
+            registrationResponseJSON, ChallengePurpose.REGISTRATION
+        );
+        RegistrationData registrationData = verifyRegistrationResponse(registrationResponseJSON, challenge);
+        consumeRegistrationChallenge(challenge);
+
+        UserReqDto userReqDto;
+        try {
+            userReqDto = objectMapper.readValue(challenge.getPendingUserData(), UserReqDto.class);
+        } catch (JsonProcessingException ex) {
+            throw new IllegalStateException("ユーザー登録情報を読み取れません", ex);
+        }
+        UserEntity userEntity = UserEntity.create(userReqDto.getEmail(), userReqDto.getDisplayName());
+        userEntity.setUserHandle(challenge.getUserId());
+        userMapper.registerUser(userEntity);
+        savePasskey(registrationData, userEntity.getId());
+    }
+
+    private AuthChallengeEntity findRegistrationChallenge(String responseJSON, ChallengePurpose purpose) {
+        byte[] challengeBytes;
+        try {
+            JsonNode response = objectMapper.readTree(responseJSON);
+            byte[] clientDataJSON = Base64.getUrlDecoder().decode(
+                response.path("response").path("clientDataJSON").asText()
+            );
+            String challenge = objectMapper.readTree(clientDataJSON).path("challenge").asText();
+            if (challenge.isEmpty()) {
+                throw new IllegalArgumentException("challenge がありません");
+            }
+            challengeBytes = Base64.getUrlDecoder().decode(challenge);
+        } catch (IOException | IllegalArgumentException ex) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "clientDataJSON の形式が正しくありません", ex);
+        }
+
+        AuthChallengeEntity challenge = authChallengeMapper.selectChallenge(challengeBytes, purpose);
+        if (challenge == null) {
+            throw new ChallengeVerificationException("チャレンジが見つからないか、期限切れです");
+        }
+        return challenge;
+    }
+
+    private RegistrationData verifyRegistrationResponse(String responseJSON, AuthChallengeEntity challenge) {
         WebAuthnManager webAuthnManager = WebAuthnManager.createNonStrictWebAuthnManager();
-
-        // ユーザー端末から受け取ったチャレンジ含むJSONを解析
-        RegistrationData registrationData = webAuthnManager.parseRegistrationResponseJSON(registrationResponseJSON);
-
-        // サーバー側の検証条件作成
         ServerProperty serverProperty = new ServerProperty(
             new Origin("http://localhost:8080"),
-            "localhost",
+            RP.getId(),
             new DefaultChallenge(challenge.getChallenge())
         );
+        RegistrationParameters parameters = new RegistrationParameters(
+            serverProperty, PUB_KEY_CRED_PATAMS, true, true
+        );
 
-        RegistrationParameters registrationParameters = new RegistrationParameters(
-            serverProperty,
-            PUB_KEY_CRED_PATAMS,
-            true, // 生体認証を必須に
-            true
-        ); // ユーザー操作を必須
-        
-        try{
-            // ユーザーから届いたwebauthnとサーバーで保存してあるチャレンジを検証
-            webAuthnManager.verify(registrationData, registrationParameters);
-            // 検証成功後、使用済みチャレンジを削除
-            int deleteCount = authChallengeMapper.deleteChallenge(challenge.getId());
-            // チャレンジが削除されたか確認
-            if(deleteCount != 1){
-                throw new ChallengeVerificationException("チャレンジは既に使用されています");
-            }
-
-            // 検証に成功したので、usersテーブルへユーザー情報を保存
-            UserReqDto userReqDto = objectMapper.readValue(challenge.getPendingUserData(), UserReqDto.class);
-            UserEntity userEntity = UserEntity.create(userReqDto.getEmail(), userReqDto.getDisplayName());
-            userMapper.registerUser(userEntity);
-
-            // PassKeyEntityに保存するデータの階層を掘り下げる
-            var attestationObject = registrationData.getAttestationObject();
-            var authenticatorData = attestationObject.getAuthenticatorData();
-            var attestedCredentialData = authenticatorData.getAttestedCredentialData();
-
-            // credentialIdを取り出す
-            byte[] credentialId = attestedCredentialData.getCredentialId();
-            // userMapper.registerUser()で作成したユーザーの主キーを取得
-            Integer generatedUserId = userEntity.getId();
-            // 公開鍵を取り出す
-            ObjectConverter objectConverter = new ObjectConverter();
-            byte[] publicKey = objectConverter.getCborConverter().writeValueAsBytes(attestedCredentialData.getCOSEKey());
-            // 認証回数を取り出す
-            Long signCount = authenticatorData.getSignCount();
-            
-            PassKeyEntity passKeyEntity = PassKeyEntity.create(credentialId, // 公開鍵に対応した一意の識別番号
-                generatedUserId, // usersテーブルの主キーを参照する外部キー
-                publicKey, // ユーザーの端末で作成された公開鍵
-                signCount, // 認証回数のカウント
-                "パスキー"); // 端末名称
-            passKeysMapper.registerPassKey(passKeyEntity);
-
-        }catch(VerificationException ex){
-            // 検証に失敗した場合の例外処理
+        try {
+            RegistrationData data = webAuthnManager.parseRegistrationResponseJSON(responseJSON);
+            webAuthnManager.verify(data, parameters);
+            return data;
+        } catch (DataConversionException ex) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "パスキー登録応答の形式が正しくありません", ex);
+        } catch (VerificationException ex) {
             throw new ChallengeVerificationException("パスキーが正しくありません");
-        }catch(JsonProcessingException ex){
-            // ユーザー情報が存在しなかった場合の例外処理
-            throw new RuntimeException("ユーザー登録に失敗しました");
+        }
+    }
+
+    private void consumeRegistrationChallenge(AuthChallengeEntity challenge) {
+        if (authChallengeMapper.deleteChallenge(challenge.getId()) != 1) {
+            throw new ChallengeVerificationException("チャレンジは既に使用されています");
+        }
+    }
+
+    private void savePasskey(RegistrationData registrationData, Integer userId) {
+        var authenticatorData = registrationData.getAttestationObject().getAuthenticatorData();
+        var credentialData = authenticatorData.getAttestedCredentialData();
+        byte[] publicKey = new ObjectConverter().getCborConverter().writeValueAsBytes(credentialData.getCOSEKey());
+        PassKeyEntity passkey = PassKeyEntity.create(
+            credentialData.getCredentialId(), userId, publicKey, authenticatorData.getSignCount(), "パスキー"
+        );
+        if (passKeysMapper.registerPassKey(passkey) != 1) {
+            throw new IllegalStateException("パスキーを保存できません");
         }
     }
 

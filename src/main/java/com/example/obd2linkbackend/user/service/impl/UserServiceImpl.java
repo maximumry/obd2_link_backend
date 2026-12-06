@@ -1,8 +1,6 @@
 package com.example.obd2linkbackend.user.service.impl;
 
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
-import org.springframework.web.server.ResponseStatusException;
 
 import com.example.obd2linkbackend.auth.CustomUserDetails;
 import com.example.obd2linkbackend.user.mapper.UserMapper;
@@ -34,13 +32,6 @@ public class UserServiceImpl  implements UserService{
         dto.setEmail(userEntity.getEmail());
         dto.setDisplayName(userEntity.getDisplayName());
         return dto;
-    }
-
-    @Override
-    public void updateDisplayName(Integer userId, String displayName) {
-        if (userMapper.updateDisplayName(userId, displayName) == 0) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
-        }
     }
     
 }

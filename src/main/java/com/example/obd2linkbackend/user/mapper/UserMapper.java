@@ -10,8 +10,6 @@ public interface UserMapper {
 
     UserEntity getUser(Integer id);
 
-    int updateDisplayName(@Param("userId") Integer userId, @Param("displayName") String displayName);
-
     Integer lockUserById(@Param("userId") Integer userId);
     
     void registerUser(UserEntity userEntity);

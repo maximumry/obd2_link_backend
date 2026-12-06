@@ -17,12 +17,6 @@
         WHERE id = #{id}
     </select>
 
-    <update id="updateDisplayName">
-        UPDATE users
-        SET display_name = #{displayName}
-        WHERE id = #{userId}
-    </update>
-
     <select id="lockUserById" resultType="java.lang.Integer" useCache="false" flushCache="true">
         SELECT id
         FROM users

@@ -11,5 +11,7 @@ public interface UserService {
     void deleteUser(Integer usreId);
 
     UserResDto getUserInfo(CustomUserDetails user);
+
+    void updateDisplayName(Integer userId, String displayName);
     
 }

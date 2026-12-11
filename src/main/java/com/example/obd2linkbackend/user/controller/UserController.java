@@ -2,6 +2,7 @@ package com.example.obd2linkbackend.user.controller;
 
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -32,6 +33,11 @@ public class UserController {
     public ResponseEntity<Void> updateDisplayName(@AuthenticationPrincipal CustomUserDetails user, @Valid @RequestBody UpdateDisplayNameReqDto request) {
         userService.updateDisplayName(user, request);
         return ResponseEntity.noContent().build();
+    }
+
+    @DeleteMapping
+    public ResponseEntity<Void> deleteAccount(@AuthenticationPrincipal CustomUserDetails user){
+        userService.deleteAccount(user);
     }
     
 }

@@ -6,6 +6,7 @@ import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -36,8 +37,9 @@ public class UserController {
     }
 
     @DeleteMapping
-    public ResponseEntity<Void> deleteAccount(@AuthenticationPrincipal CustomUserDetails user){
-        userService.deleteAccount(user);
+    public ResponseEntity<Void> deleteAccount(@AuthenticationPrincipal CustomUserDetails user, @RequestHeader("X-Reauth-Token") String reauthToken){
+        userService.deleteAccount(user, reauthToken);
+        return ResponseEntity.noContent().build();
     }
     
 }

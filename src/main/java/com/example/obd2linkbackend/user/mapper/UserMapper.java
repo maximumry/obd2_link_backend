@@ -15,5 +15,7 @@ public interface UserMapper {
     Integer lockUserById(@Param("userId") Integer userId);
     
     void registerUser(UserEntity userEntity);
+
+    int deleteUser(@Param("userId") Integer userId);
         
 }

@@ -45,4 +45,10 @@
             )
     </insert>
 
+    <!-- ユーザー削除-->
+    <delete id="deleteUser">
+        DELETE FROM users
+        WHERE id = #{userId}
+    </delete>
+
 </mapper>

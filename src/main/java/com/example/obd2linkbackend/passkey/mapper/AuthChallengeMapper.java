@@ -22,4 +22,6 @@ public interface AuthChallengeMapper {
 
     int deleteReauthChallenge(@Param("id") Integer id);
 
+    int deleteByUserHandle(@Param("userHandle") byte[] userHandle);
+
 }

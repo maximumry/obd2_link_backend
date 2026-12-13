@@ -9,7 +9,7 @@ import com.example.obd2linkbackend.user.model.dto.response.UserResDto;
 @Service 
 public interface UserService {
 
-    void deleteUser(Integer usreId);
+    void deleteAccount(CustomUserDetails user, String reauthToken);
 
     UserResDto getUserInfo(CustomUserDetails user);
 

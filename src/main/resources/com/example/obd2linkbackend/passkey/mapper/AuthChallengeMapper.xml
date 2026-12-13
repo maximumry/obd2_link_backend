@@ -68,6 +68,12 @@
             id = #{id}
     </delete>
 
+    <!-- ユーザーハンドルに紐づくチャレンジを一括削除 -->
+    <delete id="deleteByUserHandle">
+        DELETE FROM auth_challenges
+        WHERE user_id = #{userHandle}
+    </delete>
+
     <!-- 再認証チャレンジ取得 -->
     <select id="selectReauthChallenge" resultType="com.example.obd2linkbackend.passkey.model.entity.ReauthChallengeEntity">
         SELECT

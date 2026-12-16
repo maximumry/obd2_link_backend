@@ -38,6 +38,13 @@ public class DeviceServiceImpl implements DeviceService {
         entity.setTokenHash(tokenHash);
 
         deviceMapper.insertDevice(entity);
+
+        //レスポンス用DTOに詰め替えて戻り値にする
+        DeviceResDto dto = new DeviceResDto();
+        dto.setDeviceId(deviceId);
+        dto.setUserId(user.getUserId());
+        dto.setTokenHash(tokenHash);
+        return dto;
     }
     
 }

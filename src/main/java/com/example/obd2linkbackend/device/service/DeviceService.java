@@ -9,4 +9,6 @@ import com.example.obd2linkbackend.device.model.dto.response.DeviceResDto;
 public interface DeviceService {
 
     DeviceResDto insertDevice(CustomUserDetails user);
+
+    DeviceResDto getDevice(CustomUserDetails user);
 }

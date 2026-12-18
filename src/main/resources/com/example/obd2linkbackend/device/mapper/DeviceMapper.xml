@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.example.obd2linkbackend.device.mapper.DeviceMapper">
+
+    <insert id="insertDevice">
+        INSERT INTO devices (device_id, user_id, token_hash)
+        VALUES (#{id}, #{userId}, #{tokenHash})
+    </insert>
+
+    <select id="getDevice" resultType="com.example.obd2linkbackend.device.model.entity.DeviceEntity">
+        SELECT device_id AS id, user_id AS userId
+        FROM devices
+        WHERE user_id = #{userId}
+    </select>
+
+</mapper>

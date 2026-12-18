@@ -1,5 +1,7 @@
 package com.example.obd2linkbackend.device.model.dto.response;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
+
 import lombok.Data;
 
 @Data
@@ -16,7 +18,9 @@ public class DeviceResDto {
     private Integer userId;
 
     /**
-     * ユーザーごとの一意の値
+     * 端末登録時に返す送信用トークン
      */
-    private String tokenHash;
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    @lombok.ToString.Exclude
+    private String token;
 }

@@ -1,10 +1,16 @@
 package com.example.obd2linkbackend.device.service.impl;
 
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
 import java.util.Base64;
+import java.util.HexFormat;
 import java.util.UUID;
 
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
 
 import com.example.obd2linkbackend.auth.CustomUserDetails;
 import com.example.obd2linkbackend.device.mapper.DeviceMapper;
@@ -19,7 +25,7 @@ import lombok.RequiredArgsConstructor;
 public class DeviceServiceImpl implements DeviceService {
 
     private final DeviceMapper deviceMapper;
-    private final SecureRandom secureRandom;
+    private final SecureRandom secureRandom = new SecureRandom();
 
     @Override
     public DeviceResDto insertDevice(CustomUserDetails user){
@@ -32,10 +38,16 @@ public class DeviceServiceImpl implements DeviceService {
 
         byte[] bytes = new byte[32];
         secureRandom.nextBytes(bytes);
-        String tokenHash = Base64.getUrlEncoder()
+        String token = Base64.getUrlEncoder()
             .withoutPadding()
             .encodeToString(bytes);
-        entity.setTokenHash(tokenHash);
+        try {
+            MessageDigest md = MessageDigest.getInstance("SHA-256");
+            byte[] hash = md.digest(token.getBytes(StandardCharsets.UTF_8));
+            entity.setTokenHash(HexFormat.of().formatHex(hash));
+        } catch (NoSuchAlgorithmException ex) {
+            throw new IllegalStateException("SHA-256が利用できません", ex);
+        }
 
         deviceMapper.insertDevice(entity);
 
@@ -43,8 +55,20 @@ public class DeviceServiceImpl implements DeviceService {
         DeviceResDto dto = new DeviceResDto();
         dto.setDeviceId(deviceId);
         dto.setUserId(user.getUserId());
-        dto.setTokenHash(tokenHash);
+        dto.setToken(token);
         return dto;
     }
-    
+
+    @Override
+    public DeviceResDto getDevice(CustomUserDetails user) {
+        DeviceEntity entity = deviceMapper.getDevice(user.getUserId());
+        if (entity == null) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        }
+
+        DeviceResDto dto = new DeviceResDto();
+        dto.setDeviceId(entity.getId());
+        dto.setUserId(entity.getUserId());
+        return dto;
+    }
 }

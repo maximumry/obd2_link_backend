@@ -34,7 +34,7 @@ public class DeviceServiceImpl implements DeviceService {
         entity.setUserId(user.getUserId());
 
         String deviceId = UUID.randomUUID().toString();
-        entity.setId(deviceId);
+        entity.setDeviceId(deviceId);
 
         byte[] bytes = new byte[32];
         secureRandom.nextBytes(bytes);
@@ -67,13 +67,34 @@ public class DeviceServiceImpl implements DeviceService {
         }
 
         DeviceResDto dto = new DeviceResDto();
-        dto.setDeviceId(entity.getId());
+        dto.setDeviceId(entity.getDeviceId());
         dto.setUserId(entity.getUserId());
         return dto;
     }
 
     @Override
-    public void generateDeviceToken(CustomUserDetails user, String reauthToken){
+    public DeviceResDto generateDeviceToken(CustomUserDetails user, String reauthToken){
+        // ユーザーが持っているデータロガー機器を検索
+        DeviceEntity entity = deviceMapper.getDevice(user.getUserId());
+        if(entity == null){
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND);
+        }
+        
+        // トークンを再生成して再度同じDBレコードへ保存
+        DeviceResDto dto = new DeviceResDto();
+        byte[] bytes = new byte[32];
+        secureRandom.nextBytes(bytes);
+        String token = Base64.getUrlEncoder()
+            .withoutPadding()
+            .encodeToString(bytes);
+        try{
+            MessageDigest md = MessageDigest.getInstance("SHA-256");
+            byte[] hash = md.digest(token.getBytes(StandardCharsets.UTF_8));
+            entity.setTokenHash(token);
+        }catch(NoSuchAlgorithmException ex){
+            throw new IllegalStateException("SHA-256が利用できません" + ex);
+        }
+        deviceMapper.updateDevice(entity.getUserId(), entity.getDeviceId(), entity.getTokenHash());
         
     }
 }

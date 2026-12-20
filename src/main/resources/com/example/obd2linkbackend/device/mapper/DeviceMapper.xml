@@ -16,4 +16,11 @@
         WHERE user_id = #{userId}
     </select>
 
+    <update id="updateDevice" resultType="com.example.obd2linkbackend.device.model.entity.DeviceEntity">
+        UPDATE devices
+        SET token_hash = #{tokenHash}
+        WHERE user_id = #{userId}
+            AND device_id = #{deviceId}
+    </update>
+
 </mapper>

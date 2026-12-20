@@ -11,4 +11,8 @@ public interface DeviceMapper {
     int insertDevice(DeviceEntity entity);
 
     DeviceEntity getDevice(@Param("userId") Integer userId);
+
+    DeviceEntity updateDevice(@Param("userId") Integer userId,
+        @Param("deviceId") String deviceId,
+        @Param("tokenHash") String tokenHash);
 }

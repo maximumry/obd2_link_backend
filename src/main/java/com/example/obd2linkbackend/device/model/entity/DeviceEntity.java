@@ -8,7 +8,7 @@ public class DeviceEntity {
     /**
      * デバイス一意のID
      */
-    private String id;
+    private String deviceId;
 
     /**
      * usersテーブル主キーの外部キー

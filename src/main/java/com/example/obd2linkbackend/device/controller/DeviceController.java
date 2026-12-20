@@ -37,10 +37,10 @@ public class DeviceController {
     }
 
     @PostMapping("/device/token")
-    public ResponseEntity<Void> generateDeviceToken(@AuthenticationPrincipal CustomUserDetails user,
+    public ResponseEntity<DeviceResDto> generateDeviceToken(@AuthenticationPrincipal CustomUserDetails user,
         @RequestHeader("X-Reauth-Token") String reauthToken
     ){
-        deviceService.generateDeviceToken(user, reauthToken);
+        DeviceResDto dto = deviceService.generateDeviceToken(user, reauthToken);
     }
     
 }

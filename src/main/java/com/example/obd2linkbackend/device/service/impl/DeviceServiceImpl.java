@@ -71,4 +71,9 @@ public class DeviceServiceImpl implements DeviceService {
         dto.setUserId(entity.getUserId());
         return dto;
     }
+
+    @Override
+    public void generateDeviceToken(CustomUserDetails user, String reauthToken){
+        
+    }
 }

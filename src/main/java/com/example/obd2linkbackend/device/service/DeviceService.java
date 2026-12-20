@@ -11,4 +11,6 @@ public interface DeviceService {
     DeviceResDto insertDevice(CustomUserDetails user);
 
     DeviceResDto getDevice(CustomUserDetails user);
+
+    void generateDeviceToken(CustomUserDetails user, String reauthToken);
 }

@@ -12,7 +12,7 @@ public interface DeviceMapper {
 
     DeviceEntity getDevice(@Param("userId") Integer userId);
 
-    DeviceEntity updateDevice(@Param("userId") Integer userId,
+    int updateDevice(@Param("userId") Integer userId,
         @Param("deviceId") String deviceId,
         @Param("tokenHash") String tokenHash);
 }

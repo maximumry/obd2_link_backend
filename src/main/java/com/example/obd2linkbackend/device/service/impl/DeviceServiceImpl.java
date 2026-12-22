@@ -9,7 +9,6 @@ import java.util.HexFormat;
 import java.util.UUID;
 
 import org.springframework.http.HttpStatus;
-import org.springframework.security.crypto.codec.Hex;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -21,6 +20,7 @@ import com.example.obd2linkbackend.device.service.DeviceService;
 import com.example.obd2linkbackend.passkey.model.enums.ReauthPurpose;
 import com.example.obd2linkbackend.user.mapper.ReauthTokenMapper;
 
+import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 
 @Service
@@ -32,6 +32,7 @@ public class DeviceServiceImpl implements DeviceService {
     private final ReauthTokenMapper reauthTokenMapper;
 
     @Override
+    @Transactional
     public DeviceResDto insertDevice(CustomUserDetails user){
         // entityにDBに保存する値を設定
         DeviceEntity entity = new DeviceEntity();
@@ -45,13 +46,7 @@ public class DeviceServiceImpl implements DeviceService {
         String token = Base64.getUrlEncoder()
             .withoutPadding()
             .encodeToString(bytes);
-        try {
-            MessageDigest md = MessageDigest.getInstance("SHA-256");
-            byte[] hash = md.digest(token.getBytes(StandardCharsets.UTF_8));
-            entity.setTokenHash(HexFormat.of().formatHex(hash));
-        } catch (NoSuchAlgorithmException ex) {
-            throw new IllegalStateException("SHA-256が利用できません", ex);
-        }
+        entity.setTokenHash(hashToken(token));
 
         deviceMapper.insertDevice(entity);
 
@@ -77,6 +72,7 @@ public class DeviceServiceImpl implements DeviceService {
     }
 
     @Override
+    @Transactional
     public DeviceResDto generateDeviceToken(CustomUserDetails user, String reauthToken){
         // ユーザーが持っているデータロガー機器を検索
         DeviceEntity entity = deviceMapper.getDevice(user.getUserId());
@@ -84,8 +80,10 @@ public class DeviceServiceImpl implements DeviceService {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND);
         }
 
+        // 再認証トークンを検証する
+        String reauthTokenHash = hashToken(reauthToken);
         int tokenCount = reauthTokenMapper.consumeReauthToken(
-            reauthToken,
+            reauthTokenHash,
             user.getUserId(),
             user.getSessionId(),
             ReauthPurpose.DEVICE_TOKEN_REISSUE,
@@ -102,15 +100,11 @@ public class DeviceServiceImpl implements DeviceService {
         String token = Base64.getUrlEncoder()
             .withoutPadding()
             .encodeToString(bytes);
-        try{
-            MessageDigest md = MessageDigest.getInstance("SHA-256");
-            byte[] hash = md.digest(token.getBytes(StandardCharsets.UTF_8));
-            String hexFormat = HexFormat.of().formatHex(hash);
-            entity.setTokenHash(hexFormat);
-        }catch(NoSuchAlgorithmException ex){
-            throw new IllegalStateException("SHA-256が利用できません" + ex);
+        entity.setTokenHash(hashToken(token));
+        int updateCount = deviceMapper.updateDevice(entity.getUserId(), entity.getDeviceId(), entity.getTokenHash());
+        if(updateCount != 1){
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR);
         }
-        deviceMapper.updateDevice(entity.getUserId(), entity.getDeviceId(), entity.getTokenHash());
 
         // レスポンス用DTOに新規トークンを含めてレスポンス
         DeviceResDto dto = new DeviceResDto();
@@ -119,4 +113,14 @@ public class DeviceServiceImpl implements DeviceService {
         dto.setToken(token);
         return dto;
     }
+
+    private String hashToken(String token){
+    try{
+        MessageDigest md = MessageDigest.getInstance("SHA-256");
+        byte[] hash = md.digest(token.getBytes(StandardCharsets.UTF_8));
+        return HexFormat.of().formatHex(hash);
+    }catch(NoSuchAlgorithmException ex){
+        throw new IllegalStateException("SHA-256が利用できません", ex);
+    }
+}
 }

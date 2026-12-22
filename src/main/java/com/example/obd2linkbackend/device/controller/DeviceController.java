@@ -41,6 +41,7 @@ public class DeviceController {
         @RequestHeader("X-Reauth-Token") String reauthToken
     ){
         DeviceResDto dto = deviceService.generateDeviceToken(user, reauthToken);
+        return ResponseEntity.ok(dto);
     }
     
 }

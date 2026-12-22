@@ -7,16 +7,16 @@
 
     <insert id="insertDevice">
         INSERT INTO devices (device_id, user_id, token_hash)
-        VALUES (#{id}, #{userId}, #{tokenHash})
+        VALUES (#{deviceId}, #{userId}, #{tokenHash})
     </insert>
 
     <select id="getDevice" resultType="com.example.obd2linkbackend.device.model.entity.DeviceEntity">
-        SELECT device_id AS id, user_id AS userId
+        SELECT device_id AS deviceId, user_id AS userId
         FROM devices
         WHERE user_id = #{userId}
     </select>
 
-    <update id="updateDevice" resultType="com.example.obd2linkbackend.device.model.entity.DeviceEntity">
+    <update id="updateDevice">
         UPDATE devices
         SET token_hash = #{tokenHash}
         WHERE user_id = #{userId}

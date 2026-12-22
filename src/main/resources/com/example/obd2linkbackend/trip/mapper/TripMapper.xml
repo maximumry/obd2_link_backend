@@ -15,40 +15,13 @@
         WHERE id = #{tripId}
     </select>
 
-    <!-- 全件取得 -->
-    <!-- <select id="findAll" resultType="com.example.obd2linkbackend.model.User">
-        SELECT
-            id,
-            name,
-            email
-        FROM users
-    </select> -->
-
-    <!-- 登録 -->
-    <!-- <insert id="insert" parameterType="com.example.obd2linkbackend.model.User">
-        INSERT INTO users (
-            name,
-            email
-        )
-        VALUES (
-            #{name},
-            #{email}
-        )
-    </insert> -->
-
-    <!-- 更新 -->
-    <!-- <update id="update" parameterType="com.example.obd2linkbackend.model.User">
-        UPDATE users
-        SET
-            name = #{name},
-            email = #{email}
-        WHERE id = #{id}
-    </update> -->
-
-    <!-- 削除 -->
-    <!-- <delete id="deleteById" parameterType="java.lang.Long">
-        DELETE FROM users
-        WHERE id = #{id}
-    </delete> -->
+    <!-- 走行一覧取得 -->
+    <select id="getTrips" resultType="com.example.obd2linkbackend.trip.dto.TripSummaryResponse">
+        SELECT t.*
+        FROM trips t
+        INNER JOIN devices d ON d.device_id = t.device_id
+        WHERE d.user_id = #{userId}
+        ORDER BY t.started_at DESC
+    </select>
 
 </mapper>

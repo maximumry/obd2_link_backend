@@ -28,8 +28,8 @@ public class TripController {
 
     @GetMapping("/trips")
     public ResponseEntity<List<TripResDto>> getTrips(@AuthenticationPrincipal CustomUserDetails user) {
-        tripService.getTrips(user);
-        return ResponseEntity.ok().build();
+        List<TripResDto> tripList = tripService.getTrips(user);
+        return ResponseEntity.ok(tripList);
     }
     
 }

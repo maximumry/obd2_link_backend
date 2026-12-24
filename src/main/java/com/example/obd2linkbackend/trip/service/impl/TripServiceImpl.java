@@ -1,12 +1,10 @@
 package com.example.obd2linkbackend.trip.service.impl;
 
 import java.util.List;
-import java.util.UUID;
 
 import org.springframework.stereotype.Service;
 
 import com.example.obd2linkbackend.auth.CustomUserDetails;
-import com.example.obd2linkbackend.trip.dto.TripSummaryResponse;
 import com.example.obd2linkbackend.trip.mapper.TripMapper;
 import com.example.obd2linkbackend.trip.model.dto.TripResDto;
 import com.example.obd2linkbackend.trip.service.TripService;
@@ -24,7 +22,7 @@ public class TripServiceImpl implements TripService {
 
     @Override
     public List<TripResDto> getTrips(CustomUserDetails user) {
-        tripMapper.getTrips(user.getUserId());
+        return tripMapper.getTrips(user.getUserId());
     }
     
 }

@@ -1,12 +1,9 @@
 package com.example.obd2linkbackend.trip.service;
 
 import java.util.List;
-import java.util.UUID;
-
 import org.springframework.stereotype.Service;
 
 import com.example.obd2linkbackend.auth.CustomUserDetails;
-import com.example.obd2linkbackend.trip.dto.TripSummaryResponse;
 import com.example.obd2linkbackend.trip.model.dto.TripResDto;
 
 /**

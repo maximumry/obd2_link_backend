@@ -26,27 +26,10 @@ public class TripController {
 
     private final TripService tripService;
 
-    @GetMapping("/")
-    public String getMethodName() {
-        return "index";
-    }
-    
-
     @GetMapping("/trips")
-    public ResponseEntity<List<TripResDto>> getTrips(
-        @AuthenticationPrincipal CustomUserDetails user
-    ) {
+    public ResponseEntity<List<TripResDto>> getTrips(@AuthenticationPrincipal CustomUserDetails user) {
+        tripService.getTrips(user);
         return ResponseEntity.ok().build();
     }
-
-    /**
-     * 一回の走行データ取得
-     * @param tripId
-     * @return
-     */
-    // @GetMapping("/{tripId}")
-    // public TripSummaryResponse getTrip(@PathVariable UUID tripId) {
-    //     return tripService.getTrip(tripId);
-    // }
     
 }

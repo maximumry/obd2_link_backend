@@ -10,7 +10,7 @@ import lombok.Data;
  * TripSummaryResponse
  */
 @Data
-public class TripSummaryResponse {
+public class TripResDto {
 
     /**
      * 走行データのID
@@ -31,10 +31,5 @@ public class TripSummaryResponse {
      * 終了日時
      */
     private Instant endedAt;
-
-    /**
-     * 最後に受信した日時
-     */
-    private Instant lastReceivedAt;
 
 }

@@ -26,5 +26,10 @@ public class TripController {
         List<TripResDto> tripList = tripService.getTrips(user);
         return ResponseEntity.ok(tripList);
     }
+
+    @GetMapping("/trips/{tripId}")
+    public ResponseEntity<TripResDto> getTrip(@AuthenticationPrincipal CustomUserDetails user, @Request){
+        TripResDto tripData = tripService.getTrip(user);
+    }
     
 }

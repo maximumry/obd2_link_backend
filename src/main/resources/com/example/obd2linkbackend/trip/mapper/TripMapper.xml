@@ -5,8 +5,12 @@
 
 <mapper namespace="com.example.obd2linkbackend.trip.mapper.TripMapper">
 
+    <resultMap id="tripResult" type="com.example.obd2linkbackend.trip.model.dto.TripResDto">
+        <id property="tripId" column="tripId" typeHandler="org.apache.ibatis.type.ObjectTypeHandler" />
+    </resultMap>
+
     <!-- 走行一覧取得 -->
-    <select id="getTrips" resultType="com.example.obd2linkbackend.trip.model.dto.TripResDto">
+    <select id="getTrips" resultMap="tripResult">
         SELECT t.trip_id AS tripId
             , t.device_id AS deviceId
             , t.started_at AS startedAt

@@ -26,5 +26,7 @@ public class TripController {
         List<TripResDto> tripList = tripService.getTrips(user);
         return ResponseEntity.ok(tripList);
     }
+
+    @Get
     
 }

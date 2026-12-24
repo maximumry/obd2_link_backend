@@ -6,10 +6,13 @@
 <mapper namespace="com.example.obd2linkbackend.trip.mapper.TripMapper">
 
     <!-- 走行一覧取得 -->
-    <select id="getTrips" resultType="com.example.obd2linkbackend.trip.dto.TripResDto">
-        SELECT t.*
-        FROM trips t
-        INNER JOIN devices d ON d.device_id = t.device_id
+    <select id="getTrips" resultType="com.example.obd2linkbackend.trip.model.dto.TripResDto">
+        SELECT t.trip_id AS tripId
+            t.device_id AS deviceId
+            t.started_at AS startedAt
+            t.ended_at AS endedAt
+        FROM trips AS t
+        INNER JOIN devices AS d ON d.device_id = t.device_id
         WHERE d.user_id = #{userId}
         ORDER BY t.started_at DESC
     </select>

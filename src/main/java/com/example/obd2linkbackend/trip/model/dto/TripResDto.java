@@ -7,7 +7,6 @@ import lombok.Data;
 
 /**
  * 走行データのサマリーを返すDTO
- * TripSummaryResponse
  */
 @Data
 public class TripResDto {
@@ -31,5 +30,20 @@ public class TripResDto {
      * 終了日時
      */
     private Instant endedAt;
+
+    /**
+     * デバイスからの最終送信時間
+     */
+    private Instant lastReceivedAt;
+
+    /**
+     * 走行状態
+     */
+    private String status;
+
+    /**
+     * 走行開始から終了までの経過時間
+     */
+    private Long durationSeconds;
 
 }

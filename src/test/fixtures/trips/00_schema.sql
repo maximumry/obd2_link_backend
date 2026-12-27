@@ -1,4 +1,4 @@
--- 開発用DBで手動実行するテーブル定義案。既存テーブルを変更しません。
+-- 開発用DBで手動実行するテーブル定義案。既存のtripsには削除日時カラムと一覧用インデックスを追加します。
 CREATE TABLE IF NOT EXISTS trips (
   trip_id uuid PRIMARY KEY,
   device_id varchar(64) NOT NULL,
@@ -8,6 +8,8 @@ CREATE TABLE IF NOT EXISTS trips (
   UNIQUE(device_id, trip_id),
   CHECK (ended_at IS NULL OR ended_at >= started_at)
 );
+ALTER TABLE trips ADD COLUMN IF NOT EXISTS deleted_at timestamptz;
+CREATE INDEX IF NOT EXISTS trips_device_started_idx ON trips(device_id, started_at DESC, trip_id DESC);
 CREATE TABLE IF NOT EXISTS telemetry (
   device_id varchar(64) NOT NULL,
   trip_id uuid NOT NULL,

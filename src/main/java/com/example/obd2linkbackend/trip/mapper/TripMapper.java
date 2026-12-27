@@ -1,5 +1,6 @@
 package com.example.obd2linkbackend.trip.mapper;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
@@ -10,7 +11,12 @@ import com.example.obd2linkbackend.trip.model.dto.TripResDto;
 @Mapper
 public interface TripMapper {
 
-    List<TripResDto> getTrips(@Param("userId")Integer userId);
+    List<TripResDto> getTrips(
+        @Param("userId") Integer userId,
+        @Param("limit") int limit,
+        @Param("cursorStartedAt") Instant cursorStartedAt,
+        @Param("cursorTripId") UUID cursorTripId
+    );
 
     TripResDto getTrip(@Param("userId")Integer userId, @Param("tripId") UUID tripId);
 

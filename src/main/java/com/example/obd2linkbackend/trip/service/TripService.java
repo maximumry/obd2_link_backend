@@ -4,6 +4,7 @@ import java.util.UUID;
 
 import org.springframework.stereotype.Service;
 
+import com.example.obd2linkbackend.auth.CustomUserDetails;
 import com.example.obd2linkbackend.trip.dto.TripSummaryResponse;
 
 /**
@@ -16,6 +17,6 @@ public interface TripService {
     /**
      * 一回の走行データの取得
      */
-    TripSummaryResponse getTrip(UUID tripId);
+    TripSummaryResponse getTrip(UUID tripId, CustomUserDetails user);
 
 }

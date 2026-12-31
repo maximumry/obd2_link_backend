@@ -4,8 +4,9 @@ import java.util.UUID;
 
 import org.springframework.stereotype.Service;
 
+import com.example.obd2linkbackend.auth.CustomUserDetails;
 import com.example.obd2linkbackend.trip.dto.TripSummaryResponse;
-import com.example.obd2linkbackend.trip.mapper.TripMapper;
+import com.example.obd2linkbackend.user.mapper.UserMapper;
 
 import lombok.RequiredArgsConstructor;
 
@@ -16,11 +17,11 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class TripServiceImpl implements TripService {
 
-    private final TripMapper tripMapper;
+    private final UserMapper userMapper;
 
     @Override
-    public TripSummaryResponse getTrip(UUID tripId) {
-        return tripMapper.getTrip(tripId);
+    public TripSummaryResponse getTrip(UUID tripId, CustomUserDetails user) {
+        return userMapper.getTripByUserId(user.getUserId(), tripId);
     }
     
 }

@@ -16,6 +16,18 @@
         WHERE id = #{id}
     </select>
 
+    <select id="getTripByUserId" resultType="com.example.obd2linkbackend.trip.dto.TripSummaryResponse">
+        SELECT
+            t.trip_id AS tripId,
+            t.started_at AS startedAt,
+            t.ended_at AS endedAt
+        FROM trips t
+        JOIN devices d ON d.id = t.device_id
+        WHERE t.trip_id = #{tripId}
+          AND d.user_id = #{userId}
+          AND t.deleted_at IS NULL
+    </select>
+
     <select id="lockUserById" resultType="java.lang.Integer" useCache="false" flushCache="true">
         SELECT id
         FROM users

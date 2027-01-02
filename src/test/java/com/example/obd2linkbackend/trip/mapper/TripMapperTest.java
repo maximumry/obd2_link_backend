@@ -50,4 +50,26 @@ class TripMapperTest {
     private static String normalize(String sql) {
         return sql.replaceAll("\\s+", " ").trim();
     }
+
+    @Test
+    void telemetryQueryFiltersByOwnerAndAppliesSequenceCursorOnlyWhenPresent() throws Exception {
+        Configuration configuration = new Configuration();
+        String resource = "com/example/obd2linkbackend/trip/mapper/TripMapper.xml";
+        try (var input = getClass().getClassLoader().getResourceAsStream(resource)) {
+            assertNotNull(input);
+            new XMLMapperBuilder(input, configuration, resource, configuration.getSqlFragments()).parse();
+        }
+
+        var statement = configuration.getMappedStatement(TripMapper.class.getName() + ".getTripTelemetry");
+        var params = new HashMap<String, Object>(Map.of("userId", 7, "tripId", UUID.randomUUID(), "limit", 21));
+        String first = normalize(statement.getBoundSql(params).getSql());
+        assertTrue(first.contains("ON t.trip_id = s.trip_id AND t.device_id = s.device_id"));
+        assertTrue(first.contains("WHERE t.trip_id = ? AND d.user_id = ? AND t.deleted_at IS NULL"));
+        assertTrue(first.endsWith("ORDER BY s.sequence ASC LIMIT ?"));
+        assertFalse(first.contains("s.sequence >"));
+
+        params.put("afterSequence", 0L);
+        String next = normalize(statement.getBoundSql(params).getSql());
+        assertTrue(next.endsWith("AND s.sequence > ? ORDER BY s.sequence ASC LIMIT ?"));
+    }
 }

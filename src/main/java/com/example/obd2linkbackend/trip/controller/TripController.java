@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.RestController;
 import com.example.obd2linkbackend.auth.CustomUserDetails;
 import com.example.obd2linkbackend.trip.model.dto.TripResDto;
 import com.example.obd2linkbackend.trip.model.dto.TripListResDto;
+import com.example.obd2linkbackend.trip.model.dto.TripTelemetryResDto;
 import com.example.obd2linkbackend.trip.service.TripService;
 
 import lombok.RequiredArgsConstructor;
@@ -37,5 +38,15 @@ public class TripController {
     @GetMapping("/{tripId}")
     public ResponseEntity<TripResDto> getTrip(@PathVariable("tripId") UUID tripId, @AuthenticationPrincipal CustomUserDetails user) {
         return ResponseEntity.ofNullable(tripService.getTrip(user, tripId));
+    }
+
+    @GetMapping("/{tripId}/telemetry")
+    public ResponseEntity<TripTelemetryResDto> getTripTelemetry(
+        @PathVariable("tripId") UUID tripId,
+        @AuthenticationPrincipal CustomUserDetails user,
+        @RequestParam(name = "limit", defaultValue = "20") int limit,
+        @RequestParam(name = "afterSequence", required = false) Long afterSequence
+    ) {
+        return ResponseEntity.ofNullable(tripService.getTripTelemetry(user, tripId, limit, afterSequence));
     }
 }

@@ -16,6 +16,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 import com.example.obd2linkbackend.auth.CustomUserDetails;
 import com.example.obd2linkbackend.trip.mapper.TripMapper;
+import com.example.obd2linkbackend.trip.model.dto.TelemetrySampleResDto;
 import com.example.obd2linkbackend.trip.model.dto.TripListResDto;
 import com.example.obd2linkbackend.trip.model.dto.TripResDto;
 
@@ -87,6 +88,37 @@ class TripServiceImplTest {
     private static void assertBadRequest(Runnable call) {
         ResponseStatusException error = assertThrows(ResponseStatusException.class, call::run);
         assertEquals(HttpStatus.BAD_REQUEST, error.getStatusCode());
+    }
+
+    @Test
+    void telemetryCursorUsesLastSampleReturnedToCaller() {
+        UUID tripId = UUID.randomUUID();
+        var first = new TelemetrySampleResDto();
+        first.setSequence(0);
+        var second = new TelemetrySampleResDto();
+        second.setSequence(3);
+        when(mapper.getTripTelemetry(7, tripId, 2, null)).thenReturn(List.of(first, second));
+        when(mapper.getTripTelemetry(7, tripId, 2, 0L)).thenReturn(List.of(second));
+
+        var page = service.getTripTelemetry(user, tripId, 1, null);
+        assertEquals(List.of(first), page.samples());
+        assertEquals(0L, page.nextAfterSequence());
+
+        var lastPage = service.getTripTelemetry(user, tripId, 1, page.nextAfterSequence());
+        assertEquals(List.of(second), lastPage.samples());
+        assertNull(lastPage.nextAfterSequence());
+    }
+
+    @Test
+    void telemetryDistinguishesEmptyPageFromUnavailableTrip() {
+        UUID tripId = UUID.randomUUID();
+        when(mapper.getTripTelemetry(7, tripId, 21, null)).thenReturn(List.of());
+        when(mapper.getTrip(7, tripId)).thenReturn(new TripResDto()).thenReturn(null);
+
+        var page = service.getTripTelemetry(user, tripId, 20, null);
+        assertTrue(page.samples().isEmpty());
+        assertNull(page.nextAfterSequence());
+        assertNull(service.getTripTelemetry(user, tripId, 20, null));
     }
 
     private static String encode(String value) {

@@ -13,8 +13,10 @@ import org.springframework.web.server.ResponseStatusException;
 
 import com.example.obd2linkbackend.auth.CustomUserDetails;
 import com.example.obd2linkbackend.trip.mapper.TripMapper;
+import com.example.obd2linkbackend.trip.model.dto.TelemetrySampleResDto;
 import com.example.obd2linkbackend.trip.model.dto.TripResDto;
 import com.example.obd2linkbackend.trip.model.dto.TripListResDto;
+import com.example.obd2linkbackend.trip.model.dto.TripTelemetryResDto;
 import com.example.obd2linkbackend.trip.service.TripService;
 
 import lombok.RequiredArgsConstructor;
@@ -76,5 +78,23 @@ public class TripServiceImpl implements TripService {
     public TripResDto getTrip(CustomUserDetails user, UUID tripId) {
         return tripMapper.getTrip(user.getUserId(), tripId);
     }
-    
+
+    @Override
+    public TripTelemetryResDto getTripTelemetry(CustomUserDetails user, UUID tripId, int limit, Long afterSequence) {
+        if (limit < 1 || limit > 100) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "limitは1〜100で指定してください");
+        }
+        if (afterSequence != null && afterSequence < 0) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "afterSequenceは0以上で指定してください");
+        }
+
+        List<TelemetrySampleResDto> samples = tripMapper.getTripTelemetry(user.getUserId(), tripId, limit + 1, afterSequence);
+        if (samples.isEmpty() && getTrip(user, tripId) == null) {
+            return null;
+        }
+        if (samples.size() <= limit) {
+            return new TripTelemetryResDto(samples, null);
+        }
+        return new TripTelemetryResDto(samples.subList(0, limit), samples.get(limit - 1).getSequence());
+    }
 }
